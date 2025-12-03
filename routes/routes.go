@@ -22,7 +22,7 @@ func SetupRoutes(app *fiber.App) {
 
 	app.Get("/health", leaseHandler.HealthCheck)
 
-	api := app.Group("/api")
+	api := app.Group("/api/lease")
 
 	// Lease templates (some public, some protected)
 	templates := api.Group("/templates")
