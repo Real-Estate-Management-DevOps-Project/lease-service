@@ -1,0 +1,15 @@
+# Ignore local env and build artifacts
+.env
+
+# Go build output
+auth-service
+tmp
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+*.swp
+
+# Docker
+*.log

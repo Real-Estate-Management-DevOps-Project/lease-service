@@ -1,0 +1,68 @@
+package config
+
+import (
+	"log"
+	"os"
+	"strconv"
+	"strings"
+
+	"github.com/joho/godotenv"
+)
+
+type Config struct {
+	Port                     string
+	CORSOrigin               string
+	DBHost                   string
+	DBUser                   string
+	DBPassword               string
+	DBName                   string
+	DBPort                   string
+	DBSSLMode                string
+	UserServiceURL           string
+	PropertyServiceURL       string
+	PaymentServiceURL        string
+	EnableEmailNotifications bool
+	EnableSMSNotifications   bool
+	RenewalReminderDays      []int
+}
+
+func LoadConfig() *Config {
+	if err := godotenv.Load(); err != nil {
+		log.Println("No .env file found")
+	}
+
+	enableEmail, _ := strconv.ParseBool(getEnv("ENABLE_EMAIL_NOTIFICATIONS", "true"))
+	enableSMS, _ := strconv.ParseBool(getEnv("ENABLE_SMS_NOTIFICATIONS", "false"))
+
+	reminderDaysStr := strings.Split(getEnv("RENEWAL_REMINDER_DAYS", "90,60,30,15,7"), ",")
+	reminderDays := []int{}
+	for _, day := range reminderDaysStr {
+		if d, err := strconv.Atoi(strings.TrimSpace(day)); err == nil {
+			reminderDays = append(reminderDays, d)
+		}
+	}
+
+	return &Config{
+		Port:                     getEnv("PORT", "3002"),
+		CORSOrigin:               getEnv("CORS_ORIGIN", "https://rs.nirmalsavinda.online"),
+		DBHost:                   getEnv("DB_HOST", "localhost"),
+		DBUser:                   getEnv("DB_USER", "postgres"),
+		DBPassword:               getEnv("DB_PASSWORD", ""),
+		DBName:                   getEnv("DB_NAME", "real_estate_leases"),
+		DBPort:                   getEnv("DB_PORT", "5432"),
+		DBSSLMode:                getEnv("DB_SSLMODE", "disable"),
+		UserServiceURL:           getEnv("USER_SERVICE_URL", "http://localhost:3000"),
+		PropertyServiceURL:       getEnv("PROPERTY_SERVICE_URL", "http://localhost:3001"),
+		PaymentServiceURL:        getEnv("PAYMENT_SERVICE_URL", "http://localhost:3003"),
+		EnableEmailNotifications: enableEmail,
+		EnableSMSNotifications:   enableSMS,
+		RenewalReminderDays:      reminderDays,
+	}
+}
+
+func getEnv(key, defaultValue string) string {
+	if value := os.Getenv(key); value != "" {
+		return value
+	}
+	return defaultValue
+}
