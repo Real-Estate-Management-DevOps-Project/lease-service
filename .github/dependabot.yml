@@ -1,0 +1,12 @@
+version: 2
+updates:
+  # Enable version updates for Go modules
+  - package-ecosystem: 'gomod'
+    directory: '/'
+    schedule:
+      interval: 'daily'
+      time: '09:25'
+    open-pull-requests-limit: 10
+    labels:
+      - 'dependencies'
+      - 'go'
