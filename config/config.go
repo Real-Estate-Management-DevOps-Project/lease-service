@@ -21,6 +21,7 @@ type Config struct {
 	UserServiceURL           string
 	PropertyServiceURL       string
 	PaymentServiceURL        string
+	NotificationServiceURL   string
 	EnableEmailNotifications bool
 	EnableSMSNotifications   bool
 	RenewalReminderDays      []int
@@ -54,6 +55,7 @@ func LoadConfig() *Config {
 		UserServiceURL:           getEnv("USER_SERVICE_URL", "http://localhost:3000"),
 		PropertyServiceURL:       getEnv("PROPERTY_SERVICE_URL", "http://localhost:3001"),
 		PaymentServiceURL:        getEnv("PAYMENT_SERVICE_URL", "http://localhost:3003"),
+		NotificationServiceURL:   getEnv("NOTIFICATION_SERVICE_URL", "http://localhost:8080"),
 		EnableEmailNotifications: enableEmail,
 		EnableSMSNotifications:   enableSMS,
 		RenewalReminderDays:      reminderDays,
