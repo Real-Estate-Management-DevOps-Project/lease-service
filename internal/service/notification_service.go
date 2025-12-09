@@ -17,13 +17,19 @@ func StartCronJobs() {
 	cronScheduler = cron.New()
 
 	// Check for expiring leases daily at 9 AM
-	cronScheduler.AddFunc("0 9 * * *", checkExpiringLeases)
+	if _, err := cronScheduler.AddFunc("0 9 * * *", checkExpiringLeases); err != nil {
+		log.Printf("Error adding cron job checkExpiringLeases: %v", err)
+	}
 
 	// Check for overdue payments daily at 10 AM
-	cronScheduler.AddFunc("0 10 * * *", checkOverduePayments)
+	if _, err := cronScheduler.AddFunc("0 10 * * *", checkOverduePayments); err != nil {
+		log.Printf("Error adding cron job checkOverduePayments: %v", err)
+	}
 
 	// Apply rent escalations daily at 8 AM
-	cronScheduler.AddFunc("0 8 * * *", applyRentEscalations)
+	if _, err := cronScheduler.AddFunc("0 8 * * *", applyRentEscalations); err != nil {
+		log.Printf("Error adding cron job applyRentEscalations: %v", err)
+	}
 
 	cronScheduler.Start()
 	log.Println("✅ Cron jobs started")
@@ -70,7 +76,10 @@ func checkOverduePayments() {
 			schedule.LateFeeApplied = true
 		}
 
-		repo.UpdatePaymentSchedule(&schedule)
+		if err := repo.UpdatePaymentSchedule(&schedule); err != nil {
+			log.Printf("Error updating payment schedule %s: %v", schedule.ID, err)
+			continue
+		}
 
 		// Send overdue notification
 		sendOverduePaymentNotification(&schedule)
@@ -90,13 +99,19 @@ func applyRentEscalations() {
 		// Update lease rent amount
 		lease := escalation.Lease
 		lease.RentAmount = escalation.NewRentAmount
-		repo.Update(&lease)
+		if err := repo.Update(&lease); err != nil {
+			log.Printf("Error updating lease %s: %v", lease.ID, err)
+			continue
+		}
 
 		// Mark escalation as applied
 		now := time.Now()
 		escalation.IsApplied = true
 		escalation.AppliedAt = &now
-		repo.CreateEscalation(&escalation)
+		if err := repo.CreateEscalation(&escalation); err != nil {
+			log.Printf("Error creating/updating escalation %s: %v", escalation.ID, err)
+			continue
+		}
 
 		// Notify parties
 		sendEscalationNotification(&escalation)
