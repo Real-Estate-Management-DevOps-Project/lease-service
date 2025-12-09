@@ -82,7 +82,9 @@ func (s *LeaseService) CreateLease(landlordID uuid.UUID, req *dto.CreateLeaseReq
 
 	// Generate escalation schedule if applicable
 	if lease.HasEscalation {
-		s.generateEscalationSchedule(lease)
+		if err := s.generateEscalationSchedule(lease); err != nil {
+			return nil, err
+		}
 	}
 
 	return s.repo.FindByID(lease.ID)
@@ -262,10 +264,14 @@ func (s *LeaseService) RespondToRenewal(renewalID, userID uuid.UUID, role, respo
 			lease.EndDate = renewal.NewEndDate
 			lease.RentAmount = renewal.NewRentAmount
 			lease.Status = models.LeaseStatusRenewed
-			s.repo.Update(lease)
+			if err := s.repo.Update(lease); err != nil {
+				return nil, err
+			}
 
 			// Create new lease
-			s.createRenewedLease(&renewal.Lease, renewal)
+			if err := s.createRenewedLease(&renewal.Lease, renewal); err != nil {
+				return nil, err
+			}
 		} else {
 			renewal.Status = models.RenewalStatusRejected
 		}
@@ -322,7 +328,9 @@ func (s *LeaseService) TerminateLease(leaseID, userID uuid.UUID, req *dto.Termin
 
 	// Update lease status
 	lease.Status = models.LeaseStatusTerminated
-	s.repo.Update(lease)
+	if err := s.repo.Update(lease); err != nil {
+		return nil, err
+	}
 
 	return termination, nil
 }
