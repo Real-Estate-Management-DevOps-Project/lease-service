@@ -43,8 +43,8 @@ func LoadConfig() *Config {
 	}
 
 	return &Config{
-		Port:                     getEnv("PORT", "3002"),
-		CORSOrigin:               getEnv("CORS_ORIGIN", "https://rs.nirmalsavinda.online"),
+		Port:                     getEnv("PORT", "3000"),
+		CORSOrigin:               getEnv("CORS_ORIGIN", "https://realestate.nirmalsavinda.online"),
 		DBHost:                   getEnv("DB_HOST", "localhost"),
 		DBUser:                   getEnv("DB_USER", "postgres"),
 		DBPassword:               getEnv("DB_PASSWORD", ""),
