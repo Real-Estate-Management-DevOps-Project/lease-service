@@ -6,6 +6,7 @@ import (
 	"lease-service/internal/dto"
 	"lease-service/internal/models"
 	"lease-service/internal/repository"
+	"log"
 	"math"
 	"time"
 
@@ -28,37 +29,50 @@ func NewLeaseService(
 }
 
 func (s *LeaseService) CreateLease(landlordID uuid.UUID, req *dto.CreateLeaseRequest) (*models.Lease, error) {
+	log.Printf("[SERVICE] CreateLease - Start for landlord: %s", landlordID.String())
+	log.Printf("[SERVICE] Request details - TenantID: %s, PropertyID: %s, UnitID: %s", req.TenantID, req.PropertyID, req.UnitID)
+	
 	// Parse UUIDs
 	tenantID, err := uuid.Parse(req.TenantID)
 	if err != nil {
+		log.Printf("[SERVICE] ERROR: Invalid tenant_id format: %v", err)
 		return nil, errors.New("invalid tenant_id format")
 	}
+	log.Printf("[SERVICE] TenantID parsed: %s", tenantID.String())
 
 	propertyID, err := uuid.Parse(req.PropertyID)
 	if err != nil {
+		log.Printf("[SERVICE] ERROR: Invalid property_id format: %v", err)
 		return nil, errors.New("invalid property_id format")
 	}
+	log.Printf("[SERVICE] PropertyID parsed: %s", propertyID.String())
 
 	var unitID *uuid.UUID
 	if req.UnitID != "" {
 		uid, err := uuid.Parse(req.UnitID)
 		if err != nil {
+			log.Printf("[SERVICE] ERROR: Invalid unit_id format: %v", err)
 			return nil, errors.New("invalid unit_id format")
 		}
 		unitID = &uid
+		log.Printf("[SERVICE] UnitID parsed: %s", unitID.String())
 	}
 
 	// Parse Dates
 	layout := "2006-01-02"
 	startDate, err := time.Parse(layout, req.StartDate)
 	if err != nil {
+		log.Printf("[SERVICE] ERROR: Invalid start_date format: %v", err)
 		return nil, errors.New("invalid start_date format, expected YYYY-MM-DD")
 	}
+	log.Printf("[SERVICE] StartDate parsed: %s", startDate.Format(layout))
 
 	endDate, err := time.Parse(layout, req.EndDate)
 	if err != nil {
+		log.Printf("[SERVICE] ERROR: Invalid end_date format: %v", err)
 		return nil, errors.New("invalid end_date format, expected YYYY-MM-DD")
 	}
+	log.Printf("[SERVICE] EndDate parsed: %s", endDate.Format(layout))
 
 	// Generate lease number
 	leaseNumber := s.generateLeaseNumber()
@@ -105,30 +119,44 @@ func (s *LeaseService) CreateLease(landlordID uuid.UUID, req *dto.CreateLeaseReq
 
 	// Apply template if provided
 	if lease.TemplateID != nil {
+		log.Printf("[SERVICE] Applying template: %s", lease.TemplateID.String())
 		template, err := s.templateRepo.FindByID(*lease.TemplateID)
 		if err == nil {
 			if lease.Terms == "" {
 				lease.Terms = template.TermsTemplate
+				log.Printf("[SERVICE] Template terms applied")
 			}
+		} else {
+			log.Printf("[SERVICE] WARNING: Failed to find template: %v", err)
 		}
 	}
 
+	log.Printf("[SERVICE] Creating lease in database...")
 	if err := s.repo.Create(lease); err != nil {
+		log.Printf("[SERVICE] ERROR: Failed to create lease in database: %v", err)
 		return nil, err
 	}
+	log.Printf("[SERVICE] Lease created in database with ID: %s", lease.ID.String())
 
 	// Generate payment schedules
+	log.Printf("[SERVICE] Generating payment schedules...")
 	if err := s.generatePaymentSchedules(lease.ID, lease); err != nil {
+		log.Printf("[SERVICE] ERROR: Failed to generate payment schedules: %v", err)
 		return nil, err
 	}
+	log.Printf("[SERVICE] Payment schedules generated successfully")
 
 	// Generate escalation schedule if applicable
 	if lease.HasEscalation {
+		log.Printf("[SERVICE] Generating escalation schedule...")
 		if err := s.generateEscalationSchedule(lease); err != nil {
+			log.Printf("[SERVICE] ERROR: Failed to generate escalation schedule: %v", err)
 			return nil, err
 		}
+		log.Printf("[SERVICE] Escalation schedule generated successfully")
 	}
 
+	log.Printf("[SERVICE] Fetching created lease from database...")
 	return s.repo.FindByID(lease.ID)
 }
 
@@ -413,7 +441,12 @@ func (s *LeaseService) generateLeaseNumber() string {
 }
 
 func (s *LeaseService) generatePaymentSchedules(leaseID uuid.UUID, lease *models.Lease) error {
+	log.Printf("[SERVICE] generatePaymentSchedules - Start for lease: %s", leaseID.String())
+	log.Printf("[SERVICE] Schedule params - StartDate: %s, EndDate: %s, Frequency: %s, DueDay: %d", 
+		lease.StartDate.Format("2006-01-02"), lease.EndDate.Format("2006-01-02"), lease.PaymentFrequency, lease.PaymentDueDay)
+	
 	currentDate := lease.StartDate
+	scheduleCount := 0
 
 	for currentDate.Before(lease.EndDate) || currentDate.Equal(lease.EndDate) {
 		// Set due date to payment due day
@@ -436,8 +469,10 @@ func (s *LeaseService) generatePaymentSchedules(leaseID uuid.UUID, lease *models
 		}
 
 		if err := s.repo.CreatePaymentSchedule(schedule); err != nil {
+			log.Printf("[SERVICE] ERROR: Failed to create payment schedule: %v", err)
 			return err
 		}
+		scheduleCount++
 
 		// Move to next period
 		switch lease.PaymentFrequency {
@@ -452,16 +487,23 @@ func (s *LeaseService) generatePaymentSchedules(leaseID uuid.UUID, lease *models
 		}
 	}
 
+	log.Printf("[SERVICE] Generated %d payment schedules successfully", scheduleCount)
 	return nil
 }
 
 func (s *LeaseService) generateEscalationSchedule(lease *models.Lease) error {
+	log.Printf("[SERVICE] generateEscalationSchedule - Start for lease: %s", lease.ID.String())
+	
 	if !lease.HasEscalation || lease.EscalationRate == 0 {
+		log.Printf("[SERVICE] No escalation needed - HasEscalation: %v, Rate: %.2f", lease.HasEscalation, lease.EscalationRate)
 		return nil
 	}
 
+	log.Printf("[SERVICE] Escalation params - Rate: %.2f%%, Frequency: %s", lease.EscalationRate, lease.EscalationFrequency)
+	
 	currentDate := lease.StartDate
 	currentRent := lease.RentAmount
+	escalationCount := 0
 
 	for {
 		// Determine next escalation date
@@ -494,13 +536,16 @@ func (s *LeaseService) generateEscalationSchedule(lease *models.Lease) error {
 		}
 
 		if err := s.repo.CreateEscalation(escalation); err != nil {
+			log.Printf("[SERVICE] ERROR: Failed to create escalation: %v", err)
 			return err
 		}
+		escalationCount++
 
 		currentDate = nextDate
 		currentRent = newRent
 	}
 
+	log.Printf("[SERVICE] Generated %d escalation schedules successfully", escalationCount)
 	return nil
 }
 

@@ -2,6 +2,7 @@ package repository
 
 import (
 	"lease-service/internal/models"
+	"log"
 	"time"
 
 	"github.com/google/uuid"
@@ -17,7 +18,17 @@ func NewLeaseRepository(db *gorm.DB) *LeaseRepository {
 }
 
 func (r *LeaseRepository) Create(lease *models.Lease) error {
-	return r.db.Create(lease).Error
+	log.Printf("[REPOSITORY] Creating lease in database - LeaseNumber: %s, LandlordID: %s, TenantID: %s", 
+		lease.LeaseNumber, lease.LandlordID.String(), lease.TenantID.String())
+	
+	err := r.db.Create(lease).Error
+	if err != nil {
+		log.Printf("[REPOSITORY] ERROR: Failed to create lease: %v", err)
+		return err
+	}
+	
+	log.Printf("[REPOSITORY] Lease created successfully with ID: %s", lease.ID.String())
+	return nil
 }
 
 func (r *LeaseRepository) FindByID(id uuid.UUID) (*models.Lease, error) {

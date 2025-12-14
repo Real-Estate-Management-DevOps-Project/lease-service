@@ -3,6 +3,7 @@ package middleware
 import (
 	"encoding/base64"
 	"encoding/json"
+	"log"
 	"strings"
 
 	"github.com/gofiber/fiber/v2"
@@ -26,8 +27,12 @@ type UserClaims struct {
 // This header is set by the API Gateway after successful authentication
 func AuthMiddleware() fiber.Handler {
 	return func(c *fiber.Ctx) error {
+		log.Printf("[AUTH] Processing request: %s %s", c.Method(), c.Path())
+		
 		claimsHeader := c.Get("X-Auth-User-Claims")
 		if claimsHeader == "" {
+			log.Printf("[AUTH] ERROR: Missing X-Auth-User-Claims header")
+			log.Printf("[AUTH] Available headers: %v", c.GetReqHeaders())
 			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 				"success": false,
 				"error":   "Unauthorized: Missing user claims",
@@ -35,9 +40,12 @@ func AuthMiddleware() fiber.Handler {
 			})
 		}
 
+		log.Printf("[AUTH] Claims header received: %s", claimsHeader[:min(50, len(claimsHeader))]...)
+
 		// Parse claims
 		claims, err := parseUserClaims(claimsHeader)
 		if err != nil {
+			log.Printf("[AUTH] ERROR: Failed to parse claims: %v", err)
 			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 				"success": false,
 				"error":   "Invalid user claims",
@@ -45,8 +53,11 @@ func AuthMiddleware() fiber.Handler {
 			})
 		}
 
+		log.Printf("[AUTH] Parsed claims - Sub: %s, Email: %s, Username: %s", claims.Sub, claims.Email, claims.Username)
+
 		// Validate required fields
 		if err := validateClaims(claims); err != nil {
+			log.Printf("[AUTH] ERROR: Claims validation failed: %v", err)
 			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 				"success": false,
 				"error":   "Invalid claims",
@@ -60,8 +71,16 @@ func AuthMiddleware() fiber.Handler {
 		c.Locals("userEmail", claims.Email)
 		c.Locals("username", claims.Username)
 
+		log.Printf("[AUTH] ✅ Authentication successful for user: %s", claims.Sub)
 		return c.Next()
 	}
+}
+
+func min(a, b int) int {
+	if a < b {
+		return a
+	}
+	return b
 }
 
 // OptionalAuthMiddleware is like AuthMiddleware but doesn't fail if no auth is present
@@ -192,16 +211,24 @@ func GetUserClaims(c *fiber.Ctx) (*UserClaims, error) {
 
 // GetUserID retrieves user ID (UUID) from context
 func GetUserID(c *fiber.Ctx) (uuid.UUID, error) {
+	log.Printf("[MIDDLEWARE] GetUserID - Extracting user ID from context")
+	
 	userIDStr, ok := c.Locals("userId").(string)
 	if !ok {
+		log.Printf("[MIDDLEWARE] ERROR: User ID not found in context")
+		log.Printf("[MIDDLEWARE] Available locals: %v", c.Locals("userClaims"))
 		return uuid.Nil, fiber.NewError(fiber.StatusUnauthorized, "User ID not found in context")
 	}
 
+	log.Printf("[MIDDLEWARE] User ID string from context: %s", userIDStr)
+	
 	userID, err := uuid.Parse(userIDStr)
 	if err != nil {
+		log.Printf("[MIDDLEWARE] ERROR: Invalid user ID format: %v", err)
 		return uuid.Nil, fiber.NewError(fiber.StatusUnauthorized, "Invalid user ID format")
 	}
 
+	log.Printf("[MIDDLEWARE] User ID successfully extracted: %s", userID.String())
 	return userID, nil
 }
 

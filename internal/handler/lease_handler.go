@@ -30,30 +30,44 @@ func NewLeaseHandler(service *service.LeaseService) *LeaseHandler {
 }
 
 func (h *LeaseHandler) CreateLease(c *fiber.Ctx) error {
+	log.Printf("[HANDLER] CreateLease - Start processing request")
+	
 	userID, err := middleware.GetUserID(c)
 	if err != nil {
+		log.Printf("[HANDLER] ERROR: Failed to get user ID: %v", err)
 		return err
 	}
+	log.Printf("[HANDLER] User ID extracted: %s", userID.String())
 
 	var req dto.CreateLeaseRequest
 	if err := c.BodyParser(&req); err != nil {
+		log.Printf("[HANDLER] ERROR: Failed to parse request body: %v", err)
+		log.Printf("[HANDLER] Request body: %s", string(c.Body()))
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"error": "Invalid request body",
+			"details": err.Error(),
 		})
 	}
+	log.Printf("[HANDLER] Request parsed - TenantID: %s, PropertyID: %s, StartDate: %s, EndDate: %s", 
+		req.TenantID, req.PropertyID, req.StartDate, req.EndDate)
 
 	if err := h.validator.Struct(req); err != nil {
+		log.Printf("[HANDLER] ERROR: Validation failed: %v", err)
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"error": err.Error(),
 		})
 	}
+	log.Printf("[HANDLER] Validation passed, calling service...")
 
 	lease, err := h.service.CreateLease(userID, &req)
 	if err != nil {
+		log.Printf("[HANDLER] ERROR: Service failed to create lease: %v", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": "Failed to create lease",
+			"details": err.Error(),
 		})
 	}
+	log.Printf("[HANDLER] Lease created successfully - ID: %s", lease.ID.String())
 
 	// Send notification to tenant asynchronously
 	token := c.Get("Authorization")
