@@ -31,7 +31,7 @@ func NewLeaseHandler(service *service.LeaseService) *LeaseHandler {
 
 func (h *LeaseHandler) CreateLease(c *fiber.Ctx) error {
 	log.Printf("[HANDLER] CreateLease - Start processing request")
-	
+
 	userID, err := middleware.GetUserID(c)
 	if err != nil {
 		log.Printf("[HANDLER] ERROR: Failed to get user ID: %v", err)
@@ -44,11 +44,11 @@ func (h *LeaseHandler) CreateLease(c *fiber.Ctx) error {
 		log.Printf("[HANDLER] ERROR: Failed to parse request body: %v", err)
 		log.Printf("[HANDLER] Request body: %s", string(c.Body()))
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "Invalid request body",
+			"error":   "Invalid request body",
 			"details": err.Error(),
 		})
 	}
-	log.Printf("[HANDLER] Request parsed - TenantID: %s, PropertyID: %s, StartDate: %s, EndDate: %s", 
+	log.Printf("[HANDLER] Request parsed - TenantID: %s, PropertyID: %s, StartDate: %s, EndDate: %s",
 		req.TenantID, req.PropertyID, req.StartDate, req.EndDate)
 
 	if err := h.validator.Struct(req); err != nil {
@@ -63,7 +63,7 @@ func (h *LeaseHandler) CreateLease(c *fiber.Ctx) error {
 	if err != nil {
 		log.Printf("[HANDLER] ERROR: Service failed to create lease: %v", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": "Failed to create lease",
+			"error":   "Failed to create lease",
 			"details": err.Error(),
 		})
 	}

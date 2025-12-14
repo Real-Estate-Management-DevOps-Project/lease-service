@@ -18,15 +18,15 @@ func NewLeaseRepository(db *gorm.DB) *LeaseRepository {
 }
 
 func (r *LeaseRepository) Create(lease *models.Lease) error {
-	log.Printf("[REPOSITORY] Creating lease in database - LeaseNumber: %s, LandlordID: %s, TenantID: %s", 
+	log.Printf("[REPOSITORY] Creating lease in database - LeaseNumber: %s, LandlordID: %s, TenantID: %s",
 		lease.LeaseNumber, lease.LandlordID.String(), lease.TenantID.String())
-	
+
 	err := r.db.Create(lease).Error
 	if err != nil {
 		log.Printf("[REPOSITORY] ERROR: Failed to create lease: %v", err)
 		return err
 	}
-	
+
 	log.Printf("[REPOSITORY] Lease created successfully with ID: %s", lease.ID.String())
 	return nil
 }

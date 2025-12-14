@@ -21,7 +21,7 @@ func Connect() error {
 		os.Getenv("DB_USER"),
 		os.Getenv("DB_SSLMODE"),
 	)
-	
+
 	dsn := fmt.Sprintf(
 		"host=%s user=%s password=%s dbname=%s port=%s sslmode=%s",
 		os.Getenv("DB_HOST"),
@@ -43,19 +43,19 @@ func Connect() error {
 	}
 
 	log.Println("[DATABASE] ✅ Database connection established")
-	
+
 	// Test the connection
 	sqlDB, err := DB.DB()
 	if err != nil {
 		log.Printf("[DATABASE] ERROR: Failed to get underlying DB: %v", err)
 		return err
 	}
-	
+
 	if err := sqlDB.Ping(); err != nil {
 		log.Printf("[DATABASE] ERROR: Failed to ping database: %v", err)
 		return err
 	}
-	
+
 	log.Println("[DATABASE] ✅ Database ping successful")
 	return nil
 }

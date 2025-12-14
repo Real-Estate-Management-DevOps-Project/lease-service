@@ -28,7 +28,7 @@ type UserClaims struct {
 func AuthMiddleware() fiber.Handler {
 	return func(c *fiber.Ctx) error {
 		log.Printf("[AUTH] Processing request: %s %s", c.Method(), c.Path())
-		
+
 		claimsHeader := c.Get("X-Auth-User-Claims")
 		if claimsHeader == "" {
 			log.Printf("[AUTH] ERROR: Missing X-Auth-User-Claims header")
@@ -212,7 +212,7 @@ func GetUserClaims(c *fiber.Ctx) (*UserClaims, error) {
 // GetUserID retrieves user ID (UUID) from context
 func GetUserID(c *fiber.Ctx) (uuid.UUID, error) {
 	log.Printf("[MIDDLEWARE] GetUserID - Extracting user ID from context")
-	
+
 	userIDStr, ok := c.Locals("userId").(string)
 	if !ok {
 		log.Printf("[MIDDLEWARE] ERROR: User ID not found in context")
@@ -221,7 +221,7 @@ func GetUserID(c *fiber.Ctx) (uuid.UUID, error) {
 	}
 
 	log.Printf("[MIDDLEWARE] User ID string from context: %s", userIDStr)
-	
+
 	userID, err := uuid.Parse(userIDStr)
 	if err != nil {
 		log.Printf("[MIDDLEWARE] ERROR: Invalid user ID format: %v", err)

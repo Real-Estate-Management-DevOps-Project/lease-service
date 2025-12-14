@@ -57,7 +57,7 @@ func main() {
 	log.Println("======================================")
 	log.Println("🚀 Lease Service Starting...")
 	log.Println("======================================")
-	
+
 	cfg := config.LoadConfig()
 	log.Printf("[CONFIG] Port: %s", cfg.Port)
 	log.Printf("[CONFIG] CORS Origin: %s", cfg.CORSOrigin)
@@ -87,7 +87,7 @@ func main() {
 	log.Println("[MIDDLEWARE] Setting up middleware...")
 	app.Use(recover.New())
 	app.Use(logger.New(logger.Config{
-		Format: "${time} | ${status} | ${latency} | ${ip} | ${method} | ${path} | ${error}\n",
+		Format:     "${time} | ${status} | ${latency} | ${ip} | ${method} | ${path} | ${error}\n",
 		TimeFormat: "15:04:05",
 	}))
 	app.Use(cors.New(cors.Config{
@@ -113,13 +113,13 @@ func main() {
 func customErrorHandler(c *fiber.Ctx, err error) error {
 	code := fiber.StatusInternalServerError
 	message := err.Error()
-	
+
 	if e, ok := err.(*fiber.Error); ok {
 		code = e.Code
 	}
-	
+
 	log.Printf("[ERROR] %s %s - Status: %d - Error: %s", c.Method(), c.Path(), code, message)
-	
+
 	return c.Status(code).JSON(fiber.Map{
 		"success": false,
 		"error":   message,

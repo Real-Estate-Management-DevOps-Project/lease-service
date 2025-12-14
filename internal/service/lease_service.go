@@ -31,7 +31,7 @@ func NewLeaseService(
 func (s *LeaseService) CreateLease(landlordID uuid.UUID, req *dto.CreateLeaseRequest) (*models.Lease, error) {
 	log.Printf("[SERVICE] CreateLease - Start for landlord: %s", landlordID.String())
 	log.Printf("[SERVICE] Request details - TenantID: %s, PropertyID: %s, UnitID: %s", req.TenantID, req.PropertyID, req.UnitID)
-	
+
 	// Parse UUIDs
 	tenantID, err := uuid.Parse(req.TenantID)
 	if err != nil {
@@ -442,9 +442,9 @@ func (s *LeaseService) generateLeaseNumber() string {
 
 func (s *LeaseService) generatePaymentSchedules(leaseID uuid.UUID, lease *models.Lease) error {
 	log.Printf("[SERVICE] generatePaymentSchedules - Start for lease: %s", leaseID.String())
-	log.Printf("[SERVICE] Schedule params - StartDate: %s, EndDate: %s, Frequency: %s, DueDay: %d", 
+	log.Printf("[SERVICE] Schedule params - StartDate: %s, EndDate: %s, Frequency: %s, DueDay: %d",
 		lease.StartDate.Format("2006-01-02"), lease.EndDate.Format("2006-01-02"), lease.PaymentFrequency, lease.PaymentDueDay)
-	
+
 	currentDate := lease.StartDate
 	scheduleCount := 0
 
@@ -493,14 +493,14 @@ func (s *LeaseService) generatePaymentSchedules(leaseID uuid.UUID, lease *models
 
 func (s *LeaseService) generateEscalationSchedule(lease *models.Lease) error {
 	log.Printf("[SERVICE] generateEscalationSchedule - Start for lease: %s", lease.ID.String())
-	
+
 	if !lease.HasEscalation || lease.EscalationRate == 0 {
 		log.Printf("[SERVICE] No escalation needed - HasEscalation: %v, Rate: %.2f", lease.HasEscalation, lease.EscalationRate)
 		return nil
 	}
 
 	log.Printf("[SERVICE] Escalation params - Rate: %.2f%%, Frequency: %s", lease.EscalationRate, lease.EscalationFrequency)
-	
+
 	currentDate := lease.StartDate
 	currentRent := lease.RentAmount
 	escalationCount := 0
