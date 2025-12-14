@@ -18,10 +18,10 @@ import (
 func parseFlexibleDate(dateStr string) (time.Time, error) {
 	// List of supported date formats
 	formats := []string{
-		"2006-01-02",                  // YYYY-MM-DD
-		time.RFC3339,                  // 2006-01-02T15:04:05Z07:00
-		"2006-01-02T15:04:05.000Z",    // ISO 8601 with milliseconds
-		"2006-01-02T15:04:05Z",        // ISO 8601 without milliseconds
+		"2006-01-02",                    // YYYY-MM-DD
+		time.RFC3339,                    // 2006-01-02T15:04:05Z07:00
+		"2006-01-02T15:04:05.000Z",      // ISO 8601 with milliseconds
+		"2006-01-02T15:04:05Z",          // ISO 8601 without milliseconds
 		"2006-01-02T15:04:05.999Z07:00", // ISO 8601 with timezone
 	}
 
