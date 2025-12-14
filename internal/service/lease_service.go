@@ -28,18 +28,50 @@ func NewLeaseService(
 }
 
 func (s *LeaseService) CreateLease(landlordID uuid.UUID, req *dto.CreateLeaseRequest) (*models.Lease, error) {
+	// Parse UUIDs
+	tenantID, err := uuid.Parse(req.TenantID)
+	if err != nil {
+		return nil, errors.New("invalid tenant_id format")
+	}
+
+	propertyID, err := uuid.Parse(req.PropertyID)
+	if err != nil {
+		return nil, errors.New("invalid property_id format")
+	}
+
+	var unitID *uuid.UUID
+	if req.UnitID != "" {
+		uid, err := uuid.Parse(req.UnitID)
+		if err != nil {
+			return nil, errors.New("invalid unit_id format")
+		}
+		unitID = &uid
+	}
+
+	// Parse Dates
+	layout := "2006-01-02"
+	startDate, err := time.Parse(layout, req.StartDate)
+	if err != nil {
+		return nil, errors.New("invalid start_date format, expected YYYY-MM-DD")
+	}
+
+	endDate, err := time.Parse(layout, req.EndDate)
+	if err != nil {
+		return nil, errors.New("invalid end_date format, expected YYYY-MM-DD")
+	}
+
 	// Generate lease number
 	leaseNumber := s.generateLeaseNumber()
 
 	lease := &models.Lease{
 		LeaseNumber:         leaseNumber,
-		TemplateID:          req.TemplateID,
+		TemplateID:          nil, // Handle template ID parsing if needed similarly
 		LandlordID:          landlordID,
-		TenantID:            req.TenantID,
-		PropertyID:          req.PropertyID,
-		UnitID:              req.UnitID,
-		StartDate:           req.StartDate,
-		EndDate:             req.EndDate,
+		TenantID:            tenantID,
+		PropertyID:          propertyID,
+		UnitID:              unitID,
+		StartDate:           startDate,
+		EndDate:             endDate,
 		Status:              models.LeaseStatusDraft,
 		RentAmount:          req.RentAmount,
 		Currency:            req.Currency,
@@ -61,9 +93,19 @@ func (s *LeaseService) CreateLease(landlordID uuid.UUID, req *dto.CreateLeaseReq
 		RenewalNoticeDays:   req.RenewalNoticeDays,
 	}
 
+	// Parse TemplateID if present
+	var templateID *uuid.UUID
+	if req.TemplateID != nil && *req.TemplateID != "" {
+		tid, err := uuid.Parse(*req.TemplateID)
+		if err == nil {
+			templateID = &tid
+		}
+	}
+	lease.TemplateID = templateID
+
 	// Apply template if provided
-	if req.TemplateID != nil {
-		template, err := s.templateRepo.FindByID(*req.TemplateID)
+	if lease.TemplateID != nil {
+		template, err := s.templateRepo.FindByID(*lease.TemplateID)
 		if err == nil {
 			if lease.Terms == "" {
 				lease.Terms = template.TermsTemplate

@@ -2,19 +2,16 @@ package dto
 
 import (
 	"lease-service/internal/models"
-	"time"
-
-	"github.com/google/uuid"
 )
 
 type CreateLeaseRequest struct {
-	TemplateID *uuid.UUID `json:"template_id"`
-	TenantID   uuid.UUID  `json:"tenant_id" validate:"required"`
-	PropertyID uuid.UUID  `json:"property_id" validate:"required"`
-	UnitID     *uuid.UUID `json:"unit_id"`
+	TemplateID *string `json:"template_id"`
+	TenantID   string  `json:"tenant_id" validate:"required,uuid"`
+	PropertyID string  `json:"property_id" validate:"required,uuid"`
+	UnitID     string  `json:"unit_id"`
 
-	StartDate time.Time `json:"start_date" validate:"required"`
-	EndDate   time.Time `json:"end_date" validate:"required,gtfield=StartDate"`
+	StartDate string `json:"start_date" validate:"required"`
+	EndDate   string `json:"end_date" validate:"required"`
 
 	RentAmount        float64                 `json:"rent_amount" validate:"required,gt=0"`
 	Currency          string                  `json:"currency" validate:"omitempty,len=3"`
