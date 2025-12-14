@@ -40,7 +40,7 @@ func AuthMiddleware() fiber.Handler {
 			})
 		}
 
-		log.Printf("[AUTH] Claims header received: %s", claimsHeader[:min(50, len(claimsHeader))]...)
+		log.Printf("[AUTH] Claims header received: %s", claimsHeader[:min(50, len(claimsHeader))])
 
 		// Parse claims
 		claims, err := parseUserClaims(claimsHeader)
@@ -52,7 +52,6 @@ func AuthMiddleware() fiber.Handler {
 				"message": err.Error(),
 			})
 		}
-
 		log.Printf("[AUTH] Parsed claims - Sub: %s, Email: %s, Username: %s", claims.Sub, claims.Email, claims.Username)
 
 		// Validate required fields

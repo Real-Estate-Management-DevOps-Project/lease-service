@@ -75,7 +75,7 @@ func (h *LeaseHandler) CreateLease(c *fiber.Ctx) error {
 		cfg := config.LoadConfig()
 		tenantID := req.TenantID
 		// Get tenant email
-		httpReq, err := http.NewRequest("GET", cfg.UserServiceURL+"/api/users/by-id/"+tenantID.String(), nil)
+		httpReq, err := http.NewRequest("GET", cfg.UserServiceURL+"/api/users/by-id/"+tenantID, nil)
 		if err != nil {
 			log.Printf("Failed to create request: %v", err)
 			return
@@ -101,7 +101,7 @@ func (h *LeaseHandler) CreateLease(c *fiber.Ctx) error {
 			return
 		}
 		email := userData.Data.Email
-		log.Printf("Sending notification to tenant %s at %s", tenantID.String(), email)
+		log.Printf("Sending notification to tenant %s at %s", tenantID, email)
 		// Send notification
 		notification := map[string]interface{}{
 			"recipient": email,

@@ -13,6 +13,31 @@ import (
 	"github.com/google/uuid"
 )
 
+// parseFlexibleDate attempts to parse a date string in multiple formats
+// Supports: YYYY-MM-DD, ISO 8601 (with timezone), RFC3339
+func parseFlexibleDate(dateStr string) (time.Time, error) {
+	// List of supported date formats
+	formats := []string{
+		"2006-01-02",                  // YYYY-MM-DD
+		time.RFC3339,                  // 2006-01-02T15:04:05Z07:00
+		"2006-01-02T15:04:05.000Z",    // ISO 8601 with milliseconds
+		"2006-01-02T15:04:05Z",        // ISO 8601 without milliseconds
+		"2006-01-02T15:04:05.999Z07:00", // ISO 8601 with timezone
+	}
+
+	var lastErr error
+	for _, format := range formats {
+		if t, err := time.Parse(format, dateStr); err == nil {
+			// Successfully parsed, return the date
+			return t, nil
+		} else {
+			lastErr = err
+		}
+	}
+
+	return time.Time{}, fmt.Errorf("unable to parse date '%s': %w", dateStr, lastErr)
+}
+
 type LeaseService struct {
 	repo         *repository.LeaseRepository
 	templateRepo *repository.TemplateRepository
@@ -58,21 +83,22 @@ func (s *LeaseService) CreateLease(landlordID uuid.UUID, req *dto.CreateLeaseReq
 		log.Printf("[SERVICE] UnitID parsed: %s", unitID.String())
 	}
 
-	// Parse Dates
-	layout := "2006-01-02"
-	startDate, err := time.Parse(layout, req.StartDate)
+	// Parse Dates - support both ISO 8601 and date-only formats
+	log.Printf("[SERVICE] Attempting to parse StartDate: '%s'", req.StartDate)
+	startDate, err := parseFlexibleDate(req.StartDate)
 	if err != nil {
-		log.Printf("[SERVICE] ERROR: Invalid start_date format: %v", err)
-		return nil, errors.New("invalid start_date format, expected YYYY-MM-DD")
+		log.Printf("[SERVICE] ERROR: Invalid start_date format: %v, received: '%s'", err, req.StartDate)
+		return nil, errors.New("invalid start_date format, expected YYYY-MM-DD or ISO 8601")
 	}
-	log.Printf("[SERVICE] StartDate parsed: %s", startDate.Format(layout))
+	log.Printf("[SERVICE] StartDate parsed: %s", startDate.Format("2006-01-02"))
 
-	endDate, err := time.Parse(layout, req.EndDate)
+	log.Printf("[SERVICE] Attempting to parse EndDate: '%s'", req.EndDate)
+	endDate, err := parseFlexibleDate(req.EndDate)
 	if err != nil {
-		log.Printf("[SERVICE] ERROR: Invalid end_date format: %v", err)
-		return nil, errors.New("invalid end_date format, expected YYYY-MM-DD")
+		log.Printf("[SERVICE] ERROR: Invalid end_date format: %v, received: '%s'", err, req.EndDate)
+		return nil, errors.New("invalid end_date format, expected YYYY-MM-DD or ISO 8601")
 	}
-	log.Printf("[SERVICE] EndDate parsed: %s", endDate.Format(layout))
+	log.Printf("[SERVICE] EndDate parsed: %s", endDate.Format("2006-01-02"))
 
 	// Generate lease number
 	leaseNumber := s.generateLeaseNumber()
