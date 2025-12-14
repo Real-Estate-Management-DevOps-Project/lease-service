@@ -1,9 +1,15 @@
 package handler
 
 import (
+	"bytes"
+	"encoding/json"
+	"io"
+	"lease-service/config"
 	"lease-service/internal/dto"
 	"lease-service/internal/middleware"
 	"lease-service/internal/service"
+	"log"
+	"net/http"
 	"strconv"
 
 	"github.com/go-playground/validator/v10"
@@ -48,6 +54,66 @@ func (h *LeaseHandler) CreateLease(c *fiber.Ctx) error {
 			"error": "Failed to create lease",
 		})
 	}
+
+	// Send notification to tenant asynchronously
+	token := c.Get("Authorization")
+	go func() {
+		cfg := config.LoadConfig()
+		tenantID := req.TenantID
+		// Get tenant email
+		httpReq, err := http.NewRequest("GET", cfg.UserServiceURL+"/api/users/by-id/"+tenantID.String(), nil)
+		if err != nil {
+			log.Printf("Failed to create request: %v", err)
+			return
+		}
+		if token != "" {
+			httpReq.Header.Set("Authorization", token)
+		}
+		resp, err := http.DefaultClient.Do(httpReq)
+		if err != nil {
+			log.Printf("Failed to get tenant email: %v", err)
+			return
+		}
+		defer resp.Body.Close()
+		bodyBytes, _ := io.ReadAll(resp.Body)
+		log.Printf("User service response status: %d, body: %s", resp.StatusCode, string(bodyBytes))
+		var userData struct {
+			Data struct {
+				Email string `json:"email"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &userData); err != nil {
+			log.Printf("Failed to decode tenant data: %v", err)
+			return
+		}
+		email := userData.Data.Email
+		log.Printf("Sending notification to tenant %s at %s", tenantID.String(), email)
+		// Send notification
+		notification := map[string]interface{}{
+			"recipient": email,
+			"type":      "EMAIL",
+			"subject":   "New Lease Created",
+			"content":   "Your lease has been created successfully.",
+		}
+		data, _ := json.Marshal(notification)
+		notifReq, err := http.NewRequest("POST", cfg.NotificationServiceURL+"/api/notifications/send", bytes.NewBuffer(data))
+		if err != nil {
+			log.Printf("Failed to create notification request: %v", err)
+			return
+		}
+		notifReq.Header.Set("Content-Type", "application/json")
+		notifResp, err := http.DefaultClient.Do(notifReq)
+		if err != nil {
+			log.Printf("Failed to send notification: %v", err)
+			return
+		}
+		defer notifResp.Body.Close()
+		if notifResp.StatusCode != http.StatusAccepted {
+			log.Printf("Notification service returned status %d", notifResp.StatusCode)
+		} else {
+			log.Printf("Notification sent successfully to %s", email)
+		}
+	}()
 
 	return c.Status(fiber.StatusCreated).JSON(fiber.Map{
 		"success": true,

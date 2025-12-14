@@ -21,6 +21,7 @@ type Config struct {
 	UserServiceURL           string
 	PropertyServiceURL       string
 	PaymentServiceURL        string
+	NotificationServiceURL   string
 	EnableEmailNotifications bool
 	EnableSMSNotifications   bool
 	RenewalReminderDays      []int
@@ -51,9 +52,9 @@ func LoadConfig() *Config {
 		DBName:                   getEnv("DB_NAME", "real_estate_leases"),
 		DBPort:                   getEnv("DB_PORT", "5432"),
 		DBSSLMode:                getEnv("DB_SSLMODE", "disable"),
-		UserServiceURL:           getEnv("USER_SERVICE_URL", "http://localhost:3000"),
-		PropertyServiceURL:       getEnv("PROPERTY_SERVICE_URL", "http://localhost:3001"),
-		PaymentServiceURL:        getEnv("PAYMENT_SERVICE_URL", "http://localhost:3003"),
+		UserServiceURL:           getEnv("USER_SERVICE_URL", "http://real-estate-user-service.real-estate.svc.cluster.local:3000"),
+		PropertyServiceURL:       getEnv("PROPERTY_SERVICE_URL", "http://real-estate-property-service.real-estate.svc.cluster.local:3000"),
+		NotificationServiceURL:   getEnv("NOTIFICATION_SERVICE_URL", "http://real-estate-notification-service.real-estate.svc.cluster.local:3000"),
 		EnableEmailNotifications: enableEmail,
 		EnableSMSNotifications:   enableSMS,
 		RenewalReminderDays:      reminderDays,
