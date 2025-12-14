@@ -6,8 +6,8 @@ import (
 
 type CreateLeaseRequest struct {
 	TemplateID *string `json:"template_id"`
-	TenantID   string  `json:"tenant_id" validate:"required,uuid"`
-	PropertyID string  `json:"property_id" validate:"required,uuid"`
+	TenantID   string  `json:"tenant_id" validate:"required"`
+	PropertyID string  `json:"property_id" validate:"required"`
 	UnitID     string  `json:"unit_id"`
 
 	StartDate string `json:"start_date" validate:"required"`
